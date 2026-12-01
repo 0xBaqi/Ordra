@@ -1,14 +1,17 @@
 // Ordra Worker entry point.
 //   GET /protected  demo resource, gated on X-Agent-Token
 //   GET /audit      recent decisions, newest first (?limit=1..100)
-import { KvAuditStore, MemoryAuditStore, type AuditStore, type KvLike } from "./audit";
+//   GET /audit/verify  walk the hash chain; 200 {ok:true,head_hash} or 409 with the first break
+import { ChainAuditStore, KvAuditStore, MemoryAuditStore, type AuditStore, type ChainRpc, type KvLike } from "./audit";
+export { AuditChain } from "./audit-chain-do";
 import { TtlCache } from "./cache";
 import { checkAgent, type CachedOutcome, type GatewayDeps } from "./gateway";
 import { POLICY_VERSION } from "./policy";
 import { McpRegistryClient } from "./registry";
 
 export interface Env {
-  AUDIT?: KvLike; // KV namespace binding; in-memory fallback when absent
+  AUDIT_CHAIN?: DurableObjectNamespace; // hash-chained audit log (preferred)
+  AUDIT?: KvLike; // KV namespace binding; used when AUDIT_CHAIN is absent; in-memory fallback after that
   REGISTRY_URL?: string;
   NETWORK?: string;
   REGISTRY_CONTRACT?: string;
@@ -24,9 +27,11 @@ const memoryAudit = new MemoryAuditStore();
 
 export function depsFromEnv(env: Env): GatewayDeps {
   const failureTtl = Math.min(num(env.FAILURE_CACHE_TTL_SECONDS, 5), 5); // never cache failures > 5s
-  const audit: AuditStore = env.AUDIT
-    ? new KvAuditStore(env.AUDIT, num(env.AUDIT_RETENTION_SECONDS, 0) || undefined)
-    : memoryAudit;
+  const audit: AuditStore = env.AUDIT_CHAIN
+    ? new ChainAuditStore(env.AUDIT_CHAIN.get(env.AUDIT_CHAIN.idFromName("ordra-main")) as unknown as ChainRpc)
+    : env.AUDIT
+      ? new KvAuditStore(env.AUDIT, num(env.AUDIT_RETENTION_SECONDS, 0) || undefined)
+      : memoryAudit;
   return {
     registry: new McpRegistryClient({
       baseUrl: env.REGISTRY_URL || "https://agent-registry-mcp.concordium.com",
@@ -73,6 +78,16 @@ export async function handle(request: Request, deps: GatewayDeps): Promise<Respo
     const limit = Math.min(Math.max(Math.trunc(num(url.searchParams.get("limit") ?? undefined, 20)), 1), 100);
     try {
       return json({ records: await deps.audit.recent(limit) }, 200);
+    } catch {
+      return json({ error: "audit_unavailable" }, 503);
+    }
+  }
+
+  if (url.pathname === "/audit/verify") {
+    if (!deps.audit.verify) return json({ error: "verify_unsupported", detail: "audit store has no hash chain" }, 501);
+    try {
+      const result = await deps.audit.verify();
+      return json(result, result.ok ? 200 : 409);
     } catch {
       return json({ error: "audit_unavailable" }, 503);
     }
