@@ -1,4 +1,11 @@
 {
-  "_comment": "One entry per card in public/agents/. sha256 is the value returned by the registry build_agent_card / build_agent_badge tool for those exact bytes, and the value pinned on-chain. Empty until the first agent is registered.",
-  "cards": []
+  "_comment": "One entry per card in public/agents/. sha256 is the value returned by the registry build_agent_card / build_agent_badge tool for those exact bytes, and the value pinned on-chain. token_id/note are informational.",
+  "cards": [
+    {
+      "file": "agents/ordra-demo-a/agent-card.json",
+      "sha256": "107507af5b0436855c521b9968928a4ad94c746539cf56c8696bcc2ee3878e22",
+      "token_id": 1531,
+      "note": "Agent A. Hash computed locally from the committed bytes (sha256sum), not returned by the registry build tool."
+    }
+  ]
 }
