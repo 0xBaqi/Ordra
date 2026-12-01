@@ -1,0 +1,14 @@
+{
+  "_note": "Real response from GET /v1/build-set-agent-uri/JyP9Yd9Jkhnn6E9k34XEF?metadata_hash_hex=<sha256 of empty input>&sender=3fnY...eR1B, recorded 2026-12-01. The hash is a throwaway sample (sha256 of the empty string); no transaction was submitted. Fetched through WebFetch, so transcribed by a model: the hex and JSON were cross-checked for consistency by tests/pin.test.ts.",
+  "network": "testnet",
+  "contract_address": { "index": 12802, "subindex": 0 },
+  "receive_name": "CIS-8004.setAgentURI",
+  "parameter_json": {
+    "token_id": "fb05000000000000",
+    "agent_uri": { "None": [] },
+    "metadata_hash": { "Some": [[227,176,196,66,152,252,28,20,154,251,244,200,153,111,185,36,39,174,65,228,100,155,147,76,164,149,153,27,120,82,184,85]] }
+  },
+  "parameter_hex": "08fb050000000000000001e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "suggested_energy": 30000,
+  "sender": "3fnYqbEn3uBknLFzwpgNn88g5oSU46AVA3Vxfesttaz318eR1B"
+}

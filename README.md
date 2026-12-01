@@ -121,3 +121,22 @@ are synthetic and labelled as such.
 - `/audit` is public. It contains only public on-chain data, but anyone can read it.
 
 **Not built yet (by design):** x402 payments, payer-wallet-to-agent resolution, spending policy, dashboard, multi-chain.
+
+## Pin page (`/pin/`): signing `setAgentURI` from a phone
+
+The registry's update flow ends at "sign and submit the payload" and documents no way to do that. `/pin/` is a small
+static page (served by the Worker) that asks **your own wallet** to sign one `CIS-8004.setAgentURI` transaction on
+contract `12802,0` (testnet). It holds no keys. Source: `web/pin/`; rebuild with `npm run build:pin` (the bundle
+`public/pin/pin.js` is committed, because Workers Builds only runs `npm test`).
+
+Steps on the page: **Connect** (WalletConnect, Concordium's own project id) → **Check** (sends nothing) → **Sign & send**.
+Check fetches the payload from the registry, verifies it is exactly the contract/entrypoint/sender/hash/URI you typed,
+reads the contract schema from the chain, serialises the parameters itself and requires the result to equal the
+registry's hex byte for byte. Send is refused until Check has passed for the same inputs.
+
+| Status | What |
+|---|---|
+| Verified by running | Payload checks and hex parsing: `tests/pin.test.ts`, against a real recorded registry response (token 1531). |
+| Verified by running | The bundle builds, typechecks, and its startup code runs under a stubbed browser environment. |
+| **Not verified** | Reading the schema from the testnet gRPC-web node, the byte-for-byte comparison, and the wallet approval itself. None of these can run in CI; they need a real browser and wallet. The first real run is the test. |
+| Assumption | A 2x energy cap (min 60,000) is enough. Unused energy is not charged. |
