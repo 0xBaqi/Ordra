@@ -62,8 +62,15 @@ Registry results are cached in memory per Worker isolate: 60 s for normal result
 
 One JSON record per decision: `id`, `timestamp`, `token_address`, `decision`, `reason`, `retryable`, `detail`,
 `policy_version`, `trust` (network + contract), `request`, and `registry` (`source` live/cache/none, `attempts`,
-`fetched_at`, `outcome`, and the **full parsed `check_badge` result including every issue**). Stored in the `AUDIT` KV
-namespace, with an in-memory fallback when no binding is present.
+`fetched_at`, `outcome`, and the **full parsed `check_badge` result including every issue**). Stored in a hash-chained,
+SQLite-backed Durable Object (`AUDIT_CHAIN`). Each entry's hash = sha256(`seq`, previous hash, exact record text), so editing
+or deleting an entry other than the newest breaks the chain at that point. `GET /audit/verify` walks the chain and returns
+`{ok:true,length,head_hash}` (200) or the first break (409). `/audit` records carry `chain:{seq,prev_hash,hash}`.
+Fallbacks if the DO is not bound: the `AUDIT` KV namespace (no chain, `/audit/verify` returns 501), then in-memory.
+
+**What the chain does not protect against:** anyone who can rewrite the whole Durable Object can rebuild a valid chain, and
+dropping the newest entries is invisible unless you kept an earlier `head_hash` elsewhere (a test pins this limit). It is
+tamper-evidence against partial edits, not an immutable log.
 
 ## Run it
 
@@ -111,6 +118,8 @@ the expected decision, and each decision appeared in `/audit` from the `ordra-au
 are synthetic and labelled as such.
 
 **Untested / assumed:**
+- The Durable Object SQL adapter (`src/audit-chain-do.ts`) is not covered by `npm test`. It was exercised once under local
+  `wrangler dev` (3 chained decisions, `/audit/verify` ok). Not yet verified in production. Chain logic itself is tested offline.
 - Observed in production: two requests for token 1449 hit the 10 s registry timeout (`registry_unavailable`) and passed a
   minute later. Likely cause (unconfirmed): `check_badge` fetches the agent card live, and that card is on a free host that
   sleeps. Ordra cannot tell a slow card host from a slow registry. Use an agent whose card host does not sleep for demos.
