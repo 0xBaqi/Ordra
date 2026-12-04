@@ -1,0 +1,46 @@
+{
+  "name": "Ordra Demo Agent A",
+  "description": "Demo agent for the Ordra enforcement gateway (Concordium Trusted Agents Hackathon). Registered on Concordium testnet; used to show an allow decision.",
+  "version": "1.0.0",
+  "url": "https://ordra.adewaleagboola444.workers.dev/",
+  "capabilities": {
+    "extensions": [
+      {
+        "uri": "https://docs.concordium.com/a2a-extensions/concordium-badge/v1",
+        "description": "Verified by Concordium badge — on-chain agent identity in a CIS-8004 registry",
+        "required": false,
+        "params": {
+          "tokenAddress": "ccd:4221332d34e1694168c2a0c0b3fd0f27/cis-2:JyP9Yd9Jkhnn6E9k34XEF",
+          "owner": {
+            "account": "ccd:4221332d34e1694168c2a0c0b3fd0f27:3fnYqbEn3uBknLFzwpgNn88g5oSU46AVA3Vxfesttaz318eR1B"
+          },
+          "agentWallet": "ccd:4221332d34e1694168c2a0c0b3fd0f27:3fnYqbEn3uBknLFzwpgNn88g5oSU46AVA3Vxfesttaz318eR1B",
+          "contracts": {
+            "cis8004": "ccd:4221332d34e1694168c2a0c0b3fd0f27:12802.0",
+            "cis8": "ccd:4221332d34e1694168c2a0c0b3fd0f27:12801.0"
+          },
+          "verify": "Resolve tokenAddress via CIS-8004 agent_of; confirm owner + status=Active + card SHA-256 == metadata_hash.",
+          "verification": {
+            "service": "Concordium Agent Registry",
+            "verifyUrl": "https://agent-registry-mcp.concordium.com/v1/badge-check/JyP9Yd9Jkhnn6E9k34XEF",
+            "mcp": "https://agent-registry-mcp.concordium.com/mcp",
+            "docs": "https://docs.concordium.com/en/mainnet/technical-reference/agent-registry/concordium-badge.html"
+          }
+        }
+      }
+    ]
+  },
+  "skills": [
+    {
+      "id": "call-protected",
+      "name": "Call protected API",
+      "description": "Calls the Ordra-protected endpoint with its token address in X-Agent-Token."
+    }
+  ],
+  "registrations": [
+    {
+      "agentId": 1531,
+      "agentRegistry": "ccd:4221332d34e1694168c2a0c0b3fd0f27:12802.0"
+    }
+  ]
+}
