@@ -19,6 +19,15 @@ AUDIT_RETENTION_SECONDS = "0"     # 0 = keep forever
 binding = "AUDIT"
 id = "f1e53faecaec44c8a991fe46448cee7c"
 
+# Hash-chained audit log (preferred over KV when bound). SQLite-backed Durable Object.
+[[durable_objects.bindings]]
+name = "AUDIT_CHAIN"
+class_name = "AuditChain"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["AuditChain"]
+
 # Static agent cards (public/agents/**). Served byte-for-byte before the Worker runs;
 # every other path falls through to the Worker. Hash-checked by tests/cards.test.ts.
 [assets]

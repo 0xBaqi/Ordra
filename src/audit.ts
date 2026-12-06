@@ -1,6 +1,7 @@
 // Audit log: one structured JSON record per decision.
 import type { CheckBadgeResult } from "./schema";
 import type { ReasonCode } from "./policy";
+import type { ChainEntry, VerifyResult } from "./chain";
 
 export interface AuditRecord {
   id: string;
@@ -21,11 +22,46 @@ export interface AuditRecord {
     outcome_detail?: string;
     data: CheckBadgeResult | null; // the full parsed check_badge result, incl. every issue
   };
+  /** Added when read back from the hash chain; never part of the hashed text. */
+  chain?: { seq: number; prev_hash: string; hash: string };
 }
 
 export interface AuditStore {
   write(record: AuditRecord): Promise<void>;
   recent(limit: number): Promise<AuditRecord[]>;
+  /** Only stores that keep a hash chain can verify it. */
+  verify?(): Promise<VerifyResult>;
+}
+
+/** What the audit Durable Object (or a test ledger) exposes. */
+export interface ChainRpc {
+  append(recordJson: string): Promise<ChainEntry>;
+  recent(limit: number): Promise<ChainEntry[]>;
+  verify(): Promise<VerifyResult>;
+}
+
+/** Hash-chained store. The record is serialized once; those exact bytes are hashed. */
+export class ChainAuditStore implements AuditStore {
+  constructor(private readonly chain: ChainRpc) {}
+
+  async write(record: AuditRecord): Promise<void> {
+    await this.chain.append(JSON.stringify(record));
+  }
+
+  async recent(limit: number): Promise<AuditRecord[]> {
+    const entries = await this.chain.recent(limit);
+    return entries.flatMap((e) => {
+      try {
+        return [{ ...(JSON.parse(e.record_json) as AuditRecord), chain: { seq: e.seq, prev_hash: e.prev_hash, hash: e.hash } }];
+      } catch {
+        return []; // unreadable text still fails verify(), where it matters
+      }
+    });
+  }
+
+  verify(): Promise<VerifyResult> {
+    return this.chain.verify();
+  }
 }
 
 /** Fallback for tests and for running without a KV binding. Lost on restart. */
