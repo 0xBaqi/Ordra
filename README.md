@@ -105,6 +105,16 @@ Free-plan KV allows 1,000 writes/day, and every `/protected` request writes one 
 allow (token 1449, 200), `revoked`, `untrusted_registry` (mainnet badge), `badge_invalid`, and `invalid_token` all returned
 the expected decision, and each decision appeared in `/audit` from the `ordra-audit` KV namespace with its full issues list.
 
+**Verified live with Ordra's own demo agents (2026-12-06),** production build of `slice-1` at commit `98a1ce2`:
+
+| Agent | Token | Registry state | `/protected` |
+|---|---|---|---|
+| A | `JyP9Yd9Jkhnn6E9k34XEF` (id 1531) | Active; card pinned via `/pin/` (tx `e9fa2065…b70adc`); `check_badge` `badge_valid: true`, no issues | 200 `allow` |
+| B | `JyP9UvdQx1o3rMAi2XNsx` | Registered, then revoked in the testnet dApp | 403 `deny`, `revoked` |
+
+Both agents are owned by `3fnYqbEn3uBknLFzwpgNn88g5oSU46AVA3Vxfesttaz318eR1B`. Agent A's card is served by this Worker
+(`/agents/ordra-demo-a/agent-card.json`), so it no longer depends on a sleeping third-party host.
+
 **Also verified by running (2026-11-24):**
 - 42 offline tests pass (`npm test`); typecheck and wrangler bundle pass.
 - The gateway handler was run under Node against the **live testnet registry** for 12 real tokens. Each produced the expected
@@ -147,5 +157,6 @@ registry's hex byte for byte. Send is refused until Check has passed for the sam
 |---|---|
 | Verified by running | Payload checks and hex parsing: `tests/pin.test.ts`, against a real recorded registry response (token 1531). |
 | Verified by running | The bundle builds, typechecks, and its startup code runs under a stubbed browser environment. |
-| **Not verified** | Reading the schema from the testnet gRPC-web node, the byte-for-byte comparison, and the wallet approval itself. None of these can run in CI; they need a real browser and wallet. The first real run is the test. |
+| Verified by running (2026-12-06) | Full flow on a phone with a real wallet: Connect, Check (schema read from the testnet node, byte-for-byte match with the registry payload), Sign & send. Tx `e9fa206558845fcf2d73fdc009d4ced9f0381dd9841116ca9532363ae5b70adc` set token 1531's URI and hash; `check_badge` then returned `badge_valid: true`. |
+| Not covered | Check does not fetch the URI or hash what it serves; a typo in the URI would pass Check. Compare the logged URI by eye before sending. |
 | Assumption | A 2x energy cap (min 60,000) is enough. Unused energy is not charged. |
