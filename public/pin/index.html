@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ordra: pin agent card hash (testnet)</title>
+<style>
+  body{font:16px/1.45 system-ui,sans-serif;margin:0;padding:16px;max-width:640px;margin-inline:auto;color:#111;background:#fafafa}
+  h1{font-size:1.2rem;margin:.2rem 0 .6rem} label{display:block;margin:.8rem 0 .2rem;font-weight:600;font-size:.9rem}
+  input{width:100%;box-sizing:border-box;padding:.6rem;font:inherit;border:1px solid #bbb;border-radius:8px}
+  button{margin:.8rem .4rem 0 0;padding:.7rem 1rem;font:inherit;border:0;border-radius:8px;background:#1b5cff;color:#fff}
+  button#send{background:#0a7a3d} p.note{font-size:.85rem;color:#444}
+  pre{background:#111;color:#cfe;padding:.7rem;border-radius:8px;white-space:pre-wrap;word-break:break-all;max-height:50vh;overflow:auto;font-size:.8rem}
+</style>
+</head>
+<body>
+<h1>Pin agent card hash — Concordium testnet</h1>
+<p class="note">Builds one <code>CIS-8004.setAgentURI</code> transaction on contract 12802,0 and asks your own wallet to sign it. This page holds no keys. Check your wallet screen before approving.</p>
+<label for="badge">Agent badge (token address)</label><input id="badge" autocomplete="off" autocapitalize="off" spellcheck="false">
+<label for="hash">New card hash (sha256, 64 hex)</label><input id="hash" autocomplete="off" autocapitalize="off" spellcheck="false">
+<label for="uri">New card URL (leave empty to keep the current one)</label><input id="uri" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…/agent-card.json">
+<button id="connect">1. Connect wallet</button><button id="check">2. Check (sends nothing)</button><button id="send">3. Sign &amp; send</button>
+<pre id="log"></pre>
+<script src="pin.js"></script>
+</body>
+</html>

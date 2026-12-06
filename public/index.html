@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ordra: try the gateway (testnet)</title>
+<style>
+  body{font:16px/1.45 system-ui,sans-serif;margin:0;padding:16px;max-width:680px;margin-inline:auto;color:#111;background:#fafafa}
+  h1{font-size:1.25rem;margin:.2rem 0 .4rem} h2{font-size:1rem;margin:1.2rem 0 .4rem}
+  p.note{font-size:.9rem;color:#444;margin:.3rem 0}
+  label{display:block;margin:.8rem 0 .2rem;font-weight:600;font-size:.9rem}
+  input{width:100%;box-sizing:border-box;padding:.6rem;font:inherit;border:1px solid #bbb;border-radius:8px}
+  button{margin:.5rem .4rem 0 0;padding:.6rem .9rem;font:inherit;font-size:.9rem;border:0;border-radius:8px;background:#e6e9f0;color:#111}
+  button.go{background:#1b5cff;color:#fff}
+  #verdict{margin-top:1rem;padding:.8rem;border-radius:8px;font-weight:700;display:none}
+  #verdict.allow{display:block;background:#dff5e6;color:#0a5c2c} #verdict.deny{display:block;background:#fde2e2;color:#8a1111}
+  #verdict.err{display:block;background:#fff3cd;color:#664d03}
+  pre{background:#111;color:#cfe;padding:.7rem;border-radius:8px;white-space:pre-wrap;word-break:break-all;max-height:55vh;overflow:auto;font-size:.8rem}
+  table{border-collapse:collapse;font-size:.85rem;width:100%} td{border-top:1px solid #ddd;padding:.3rem .3rem;vertical-align:top}
+  code{font-size:.85em}
+</style>
+</head>
+<body>
+<h1>Ordra — try the gateway</h1>
+<p class="note">Ordra sits in front of an API. Every call must carry an agent's Concordium badge (its CIS-8004 token address) in the
+<code>X-Agent-Token</code> header. Ordra checks it live against the Concordium Agent Registry on <b>testnet</b>, applies a
+fail-closed policy, answers allow or deny, and writes an audit record. This page sends that request for you.</p>
+
+<h2>1. Pick an agent</h2>
+<button data-t="JyP9Yd9Jkhnn6E9k34XEF">Agent A (active)</button>
+<button data-t="JyP9UvdQx1o3rMAi2XNsx">Agent B (revoked)</button>
+<button data-t="Mf22oWt8BKonzdwrwFqCM">Mainnet badge</button>
+<button data-t="not a token">Garbage token</button>
+<label for="tok">…or paste any token address</label>
+<input id="tok" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="JyP9…">
+
+<h2>2. Call the protected API</h2>
+<button class="go" id="call">GET /protected</button>
+<button id="audit">Show audit log</button>
+<button id="verify">Verify audit chain</button>
+<div id="verdict"></div>
+<pre id="out">Response appears here.</pre>
+
+<h2>What each result means</h2>
+<table>
+<tr><td><b>allow</b></td><td>Registered on the trusted testnet registry (12802,0), Active, card served and its SHA-256 matches the on-chain hash, badge well-formed.</td></tr>
+<tr><td>revoked</td><td>The owner revoked the agent on-chain. Denied even though it was once valid.</td></tr>
+<tr><td>untrusted_registry</td><td>Badge lives on another network or contract (e.g. mainnet). Ordra only trusts the configured registry.</td></tr>
+<tr><td>not_found</td><td>No agent with that token address.</td></tr>
+<tr><td>card_unreachable / hash_mismatch</td><td>The agent card can't be fetched, or it changed since the owner pinned its hash.</td></tr>
+<tr><td>badge_missing / badge_invalid</td><td>Card has no "Verified by Concordium" badge, or the badge doesn't match the chain.</td></tr>
+<tr><td>invalid_token</td><td>Header missing or not a token address.</td></tr>
+<tr><td>registry_unavailable</td><td>Registry didn't answer in time. Ordra fails closed: deny, retryable.</td></tr>
+</table>
+<p class="note">Source: <a href="https://github.com/0xBaqi/Ordra">github.com/0xBaqi/Ordra</a></p>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const out = $("out"), verdict = $("verdict"), tok = $("tok");
+document.querySelectorAll("button[data-t]").forEach((b) => b.addEventListener("click", () => { tok.value = b.dataset.t; call(); }));
+$("call").addEventListener("click", call);
+$("audit").addEventListener("click", () => show("/audit?limit=10"));
+$("verify").addEventListener("click", () => show("/audit/verify"));
+
+function setVerdict(cls, text) { verdict.className = cls; verdict.textContent = text; }
+
+async function call() {
+  setVerdict("", ""); out.textContent = "Checking the registry…";
+  const t0 = performance.now();
+  try {
+    const r = await fetch("/protected", { headers: { "X-Agent-Token": tok.value.trim() }, cache: "no-store" });
+    const body = await r.json();
+    const ms = Math.round(performance.now() - t0);
+    if (body.decision === "allow") setVerdict("allow", `ALLOW (HTTP ${r.status}, ${ms} ms)`);
+    else setVerdict("deny", `DENY: ${body.reason} (HTTP ${r.status}, ${ms} ms)`);
+    out.textContent = JSON.stringify(body, null, 2);
+  } catch (e) { setVerdict("err", "Request failed"); out.textContent = String(e); }
+}
+
+async function show(path) {
+  setVerdict("", ""); out.textContent = "Loading " + path + "…";
+  try {
+    const r = await fetch(path, { cache: "no-store" });
+    const body = await r.json();
+    if (path.startsWith("/audit/verify")) setVerdict(body.ok ? "allow" : "deny", body.ok ? "Audit chain intact" : "Audit chain BROKEN");
+    out.textContent = JSON.stringify(body, null, 2);
+  } catch (e) { setVerdict("err", "Request failed"); out.textContent = String(e); }
+}
+</script>
+</body>
+</html>
