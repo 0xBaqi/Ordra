@@ -2,9 +2,14 @@
 
 An enforcement gateway for AI agents on **Concordium testnet**. It sits in front of an API, checks the calling agent's
 "Verified by Concordium" badge against the CIS-8004 Agent Registry, applies a policy, and allows or denies the call. Every decision
-is written to an audit log.
+is written to a hash-chained audit log.
 
-Status: **slice 1**. One protected demo endpoint, header-based identity, no payments.
+**Live (testnet):** https://ordra.adewaleagboola444.workers.dev — open it on any device and tap a preset agent.
+**Try it yourself:** [docs/TRY-IT.md](docs/TRY-IT.md) · **Plan for going live:** [docs/GOING-LIVE.md](docs/GOING-LIVE.md) ·
+**Submission summary:** [docs/SUBMISSION.md](docs/SUBMISSION.md)
+
+Status: one protected demo endpoint, header-based identity, no payments. Built for the Concordium Trusted Agents
+Hackathon (Encode Club, Dec 2026).
 
 ## How it works
 
@@ -12,7 +17,7 @@ Status: **slice 1**. One protected demo endpoint, header-based identity, no paym
 agent --GET /protected, X-Agent-Token: <badge token address>--> Ordra Worker
    Ordra --check_badge(id, network:"testnet")--> Concordium Agent Registry MCP (hosted)
    Ordra: policy -> allow (200) | deny (401/403/503 + reason code)
-   Ordra --> audit record (KV)
+   Ordra --> audit record (hash-chained, Durable Object)
 ```
 
 ## Endpoints
@@ -21,6 +26,9 @@ agent --GET /protected, X-Agent-Token: <badge token address>--> Ordra Worker
 |---|---|
 | `GET /protected` | Demo resource. Send `X-Agent-Token: <CIS-2 token address of the agent's badge>`. |
 | `GET /audit?limit=20` | Most recent audit records, newest first (1 to 100). **Unauthenticated** in slice 1. |
+| `GET /audit/verify` | Re-walks the audit hash chain: 200 `{ok:true, head_hash}`, or 409 with the first broken link. |
+| `GET /` | Try page: preset agents, calls `/protected`, shows the audit log and chain check. |
+| `GET /pin/` | Owner tool: re-pin an agent's card URI and hash from a phone wallet. |
 
 ```
 curl -H 'X-Agent-Token: JyP9X5PpNatg3zfjCcn3S' http://localhost:8787/protected
