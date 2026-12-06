@@ -136,8 +136,9 @@ Both agents are owned by `3fnYqbEn3uBknLFzwpgNn88g5oSU46AVA3Vxfesttaz318eR1B`. A
 are synthetic and labelled as such.
 
 **Untested / assumed:**
-- The Durable Object SQL adapter (`src/audit-chain-do.ts`) is not covered by `npm test`. It was exercised once under local
-  `wrangler dev` (3 chained decisions, `/audit/verify` ok). Not yet verified in production. Chain logic itself is tested offline.
+- The Durable Object SQL adapter (`src/audit-chain-do.ts`) is not covered by `npm test` (chain logic itself is tested
+  offline). Verified in production on 2026-12-06 after deploy `51e7078`: allow and `revoked` decisions were appended and
+  `/audit/verify` returned `ok: true`. Records written to KV before that deploy are not part of the chain.
 - Observed in production: two requests for token 1449 hit the 10 s registry timeout (`registry_unavailable`) and passed a
   minute later. Likely cause (unconfirmed): `check_badge` fetches the agent card live, and that card is on a free host that
   sleeps. Ordra cannot tell a slow card host from a slow registry. Use an agent whose card host does not sleep for demos.
