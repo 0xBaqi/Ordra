@@ -8,7 +8,7 @@ Concordium Trusted Agents Hackathon (Encode Club × Concordium), deadline 9 Dec 
 |---|---|
 | Description | Below |
 | Public code repository | https://github.com/0xBaqi/Ordra |
-| Demo video (≤ 3 min) | _to add_ |
+| Demo video (≤ 3 min) | https://youtu.be/laRRmWItOoo |
 | CCDExplorer link | Agent A card pin, `CIS-8004.setAgentURI` on `12802,0`: https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=e9fa206558845fcf2d73fdc009d4ced9f0381dd9841116ca9532363ae5b70adc |
 | Short plan for going live | [GOING-LIVE.md](GOING-LIVE.md) |
 | Concordium component used | Agent Registry (CIS-8004) and the Verified by Concordium badge, testnet |
