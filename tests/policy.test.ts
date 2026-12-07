@@ -86,3 +86,43 @@ function withToken(body: any, token: string) {
   inner.token_address = token;
   return { ...body, result: { ...body.result, content: [{ type: "text", text: JSON.stringify(inner) }] } };
 }
+
+// Seen live 2026-12-07: the registry's own chain node was rate-limited and check_badge said
+// on_chain_agent_found:false for an agent that exists. Both fixtures are REAL recordings of
+// token 1531 (Agent A) taken minutes apart.
+describe("registry upstream outage is not not_found", () => {
+  const A = tokenOf("upstream_rpc_failed");
+
+  it("upstream RPC failure -> registry_unavailable (503, retryable), after one retry", async () => {
+    const r = replayFetch("upstream_rpc_failed", "upstream_rpc_failed");
+    const { deps } = makeDeps({ fetch: r.fetch });
+    const { res, body } = await get(deps, "/protected", A);
+    expect(res.status).toBe(503);
+    expect(body).toMatchObject({ decision: "deny", reason: "registry_unavailable", retryable: true });
+    expect(body.detail).toContain("on-chain lookup failed");
+    expect(r.calls).toHaveLength(2);
+  });
+
+  it("one retry is enough when the flap clears", async () => {
+    const r = replayFetch("upstream_rpc_failed", "agent_a_valid");
+    const { deps } = makeDeps({ fetch: r.fetch });
+    const { body } = await get(deps, "/protected", A);
+    expect(body.decision).toBe("allow");
+    expect(r.calls).toHaveLength(2);
+  });
+
+  it("the failure is cached for at most 5 s, not 60", async () => {
+    const r = replayFetch("upstream_rpc_failed", "upstream_rpc_failed", "agent_a_valid");
+    const { deps, clock } = makeDeps({ fetch: r.fetch });
+    await get(deps, "/protected", A);
+    clock.t += 5_001;
+    expect((await get(deps, "/protected", A)).body.decision).toBe("allow");
+  });
+
+  it("a genuine miss is still not_found, with no retry", async () => {
+    const r = replayFetch("not_found", "not_found");
+    const { deps } = makeDeps({ fetch: r.fetch });
+    expect((await get(deps, "/protected", tokenOf("not_found"))).body.reason).toBe("not_found");
+    expect(r.calls).toHaveLength(1);
+  });
+});

@@ -1,0 +1,26 @@
+{
+  "recorded_at": "2026-12-07T19:23:14.000Z",
+  "source": "https://agent-registry-mcp.concordium.com/mcp",
+  "request": {
+    "name": "check_badge",
+    "arguments": {
+      "id": "JyP9Yd9Jkhnn6E9k34XEF",
+      "network": "testnet"
+    }
+  },
+  "http_status": 200,
+  "note": "Registry's upstream chain RPC was rate-limited (429) during this call. Agent 1531 exists and is Active.",
+  "response": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{\n  \"token_id\": 1531,\n  \"token_address\": \"JyP9Yd9Jkhnn6E9k34XEF\",\n  \"agent_uri\": null,\n  \"http_status\": null,\n  \"card_sha256\": null,\n  \"on_chain\": null,\n  \"checks\": {\n    \"on_chain_agent_found\": false\n  },\n  \"badge_valid\": false,\n  \"issues\": [\n    {\n      \"severity\": \"error\",\n      \"field\": \"on_chain\",\n      \"message\": \"on-chain lookup failed: chain RPC failed: invoke agentOf: RPC error: Call failed: status: Internal, message: \\\"protocol error: received message with invalid compression flag: 60 (valid flags are 0 and 1) while receiving response with status: 429 Too Many Requests\\\", details: [], metadata: MetadataMap { headers: {\\\"content-length\\\": \\\"142\\\", \\\"content-type\\\": \\\"text/html; charset=UTF-8\\\", \\\"date\\\": \\\"Mon, 07 Dec 2026 19:23:14 GMT\\\", \\\"alt-svc\\\": \\\"h3=\\\\\\\":443\\\\\\\"; ma=2592000\\\"} }\"\n    }\n  ],\n  \"network\": \"testnet\",\n  \"expected\": {\n    \"chain\": \"ccd:4221332d34e1694168c2a0c0b3fd0f27\",\n    \"contracts\": {\n      \"cis8004\": \"12802,0\",\n      \"cis8\": \"12801,0\"\n    }\n  }\n}"
+        }
+      ],
+      "isError": false
+    }
+  }
+}

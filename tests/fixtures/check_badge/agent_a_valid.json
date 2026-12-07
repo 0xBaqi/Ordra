@@ -1,0 +1,25 @@
+{
+  "recorded_at": "2026-12-07T19:23:45.000Z",
+  "source": "https://agent-registry-mcp.concordium.com/mcp",
+  "request": {
+    "name": "check_badge",
+    "arguments": {
+      "id": "JyP9Yd9Jkhnn6E9k34XEF",
+      "network": "testnet"
+    }
+  },
+  "http_status": 200,
+  "response": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{\n  \"token_id\": 1531,\n  \"token_address\": \"JyP9Yd9Jkhnn6E9k34XEF\",\n  \"agent_uri\": \"https://ordra.adewaleagboola444.workers.dev/agents/ordra-demo-a/agent-card.json\",\n  \"http_status\": 200,\n  \"card_sha256\": \"107507af5b0436855c521b9968928a4ad94c746539cf56c8696bcc2ee3878e22\",\n  \"on_chain\": {\n    \"owner_account\": \"3fnYqbEn3uBknLFzwpgNn88g5oSU46AVA3Vxfesttaz318eR1B\",\n    \"status\": \"Active\",\n    \"agent_uri\": \"https://ordra.adewaleagboola444.workers.dev/agents/ordra-demo-a/agent-card.json\",\n    \"metadata_hash_hex\": \"107507af5b0436855c521b9968928a4ad94c746539cf56c8696bcc2ee3878e22\"\n  },\n  \"checks\": {\n    \"on_chain_agent_found\": true,\n    \"status_active\": true,\n    \"has_agent_uri\": true,\n    \"card_fetched\": true,\n    \"hash_matches_on_chain\": true,\n    \"badge_present\": true,\n    \"badge_embedding\": \"extension\",\n    \"badge_well_formed\": true,\n    \"token_address_matches\": true,\n    \"owner_matches\": true,\n    \"contracts_match\": true,\n    \"verify_present\": true,\n    \"extension_conformant\": true,\n    \"verification_present\": true,\n    \"verify_url_matches\": true\n  },\n  \"badge_valid\": true,\n  \"issues\": [],\n  \"network\": \"testnet\",\n  \"expected\": {\n    \"chain\": \"ccd:4221332d34e1694168c2a0c0b3fd0f27\",\n    \"contracts\": {\n      \"cis8004\": \"12802,0\",\n      \"cis8\": \"12801,0\"\n    }\n  }\n}"
+        }
+      ],
+      "isError": false
+    }
+  }
+}

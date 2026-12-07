@@ -34,7 +34,7 @@ agent --GET /protected, X-Agent-Token: <badge token address>--> Ordra Worker
 curl -H 'X-Agent-Token: JyP9X5PpNatg3zfjCcn3S' http://localhost:8787/protected
 ```
 
-## Policy (version `2026-11-24.1`)
+## Policy (version `2026-12-07.1`)
 
 Allow only if every check passes. Otherwise deny with the **first** failing root cause, in this order:
 
@@ -42,14 +42,14 @@ Allow only if every check passes. Otherwise deny with the **first** failing root
 |---|---|---|---|
 | 0 | `invalid_token` | header missing or not a base58 token address (checked before any registry call) | 401 |
 | 1 | `untrusted_registry` | badge is not on the configured network + CIS-8004 contract (`testnet`, `12802,0`) | 403 |
-| 2 | `not_found` | no agent record for this token | 403 |
+| 2 | `not_found` | no agent record for this token (only when the registry says exactly that) | 403 |
 | 3 | `revoked` | agent is not Active | 403 |
 | 4 | `card_missing` | no agent card URL on chain | 403 |
 | 5 | `card_unreachable` | card could not be fetched. Host down/timeout: retried once, then **retryable** (503 + Retry-After). Card URL 4xx: not retryable (403). | 503/403 |
 | 6 | `hash_mismatch` | card was fetched and its SHA-256 differs from the on-chain hash | 403 |
 | 7 | `badge_missing` | card carries no Concordium badge | 403 |
 | 8 | `badge_invalid` | badge present but fails other checks (e.g. names a different agent's token) | 403 |
-| - | `registry_unavailable` | registry unreachable, timeout, HTTP error, 429 | 503 |
+| - | `registry_unavailable` | registry unreachable, timeout, HTTP error, 429; or the registry answered but couldn't reach its own chain node (retried once) | 503 |
 | - | `registry_malformed` | response failed schema validation, tool error, or answered about another token | 503 |
 | - | `audit_unavailable` | the decision could not be written to the audit log | 503 |
 
