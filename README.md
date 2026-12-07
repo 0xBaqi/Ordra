@@ -29,12 +29,14 @@ agent --GET /protected, X-Agent-Token: <badge token address>--> Ordra Worker
 | `GET /audit/verify` | Re-walks the audit hash chain: 200 `{ok:true, head_hash}`, or 409 with the first broken link. |
 | `GET /` | Try page: preset agents, calls `/protected`, shows the audit log and chain check. |
 | `GET /pin/` | Owner tool: re-pin an agent's card URI and hash from a phone wallet. |
+| `GET /paid` | x402 (testnet CCD). Badge check, then a payment that must come from the agent's own registry wallet. See below. |
+| `GET /paid/status` | Is the payment facilitator online? Used by the try page. Not audited. |
 
 ```
 curl -H 'X-Agent-Token: JyP9X5PpNatg3zfjCcn3S' http://localhost:8787/protected
 ```
 
-## Policy (version `2026-12-07.1`)
+## Policy (version `2026-12-07.2`)
 
 Allow only if every check passes. Otherwise deny with the **first** failing root cause, in this order:
 
@@ -148,7 +150,40 @@ are synthetic and labelled as such.
 - Fixtures depend on third-party agent cards and can drift if owners change them.
 - `/audit` is public. It contains only public on-chain data, but anyone can read it.
 
-**Not built yet (by design):** x402 payments, payer-wallet-to-agent resolution, spending policy, dashboard, multi-chain.
+**Not built yet (by design):** payer-wallet-to-agent resolution (Ordra keys on the token, then checks the payer), spending policy, dashboard, multi-chain.
+
+## Paid route (`/paid`, x402)
+
+`X-Agent-Token` is a public token address, so on `/protected` anyone can present Agent A's badge. `/paid` closes that:
+
+1. Same badge check as `/protected`. Any deny stops here.
+2. `get_agent_wallet(token_id)` from the registry. No wallet: `wallet_unset`.
+3. No `PAYMENT-SIGNATURE` header: **402** with x402 v2 requirements (CCD, amount, `payTo`, the facilitator's sponsor
+   account) and `payer_must_be: <agent wallet>`.
+4. The facilitator verifies the signed sponsored transaction against Ordra's own requirements and reports the payer
+   (the transaction's sender, signature checked against the account's on-chain keys).
+5. **payer must equal the agent wallet, checked before settlement**, so a wrong payer moves no money:
+   `payer_not_agent_wallet`.
+6. Settle (facilitator sponsors gas, submits, waits for finality). Allow, with the tx hash in the body, the
+   `PAYMENT-RESPONSE` header and the audit record.
+
+| Reason | When | HTTP |
+|---|---|---|
+| `wallet_unset` | agent has no payment wallet in the registry | 403 |
+| `payment_unconfigured` | no valid `X402_PAY_TO` / `FACILITATOR_URL` on this deployment | 503 |
+| `facilitator_unavailable` | facilitator offline or doesn't support testnet `exact` | 503 |
+| `payment_required` | no payment header yet | 402 |
+| `payment_invalid` | header unreadable, or the facilitator's verify said no | 402 |
+| `payer_not_agent_wallet` | valid payment, wrong payer (checked before settle) | 403 |
+| `payment_failed` | settlement failed or its outcome is unknown | 402 |
+
+The facilitator is a separate Node service (Concordium's x402 facilitator needs gRPC, which Workers don't have).
+Ordra trusts its `payer` answer, so it must be one we run. Payer match is exact: an alias address of the wallet is denied.
+
+| Status | |
+|---|---|
+| Verified by running | Offline tests with a mocked facilitator (`tests/paid.test.ts`). In `wrangler dev` against the live testnet registry with a mock facilitator: Agent A gets a 402 naming its real wallet; a payment the mock attributes to another account is denied and settle is never called. |
+| **Not yet verified** | A real settled testnet payment. Until one settles, treat `/paid` as unproven. |
 
 ## Pin page (`/pin/`): signing `setAgentURI` from a phone
 

@@ -7,3 +7,9 @@
 # CACHE_TTL_SECONDS=60
 # FAILURE_CACHE_TTL_SECONDS=5
 # REGISTRY_TIMEOUT_MS=10000
+# x402 (/paid). Non-secret: the Worker holds no keys; the facilitator does.
+# FACILITATOR_URL=https://<your facilitator>
+# FACILITATOR_TIMEOUT_MS=70000
+# X402_PAY_TO=<Concordium testnet account that receives payments>
+# X402_PRICE_MICROCCD=100000
+# X402_NETWORK=ccd:4221332d34e1694168c2a0c0b3fd0f27
