@@ -30,7 +30,17 @@ const TOKEN_RE = /^[1-9A-HJ-NP-Za-km-z]{10,40}$/;
 
 const TRANSIENT = new Set(["registry_unavailable", "registry_malformed", "card_unreachable"]);
 
+/** Badge check + audit write. Used by /protected. */
 export async function checkAgent(
+  rawToken: string | null,
+  req: { method: string; path: string },
+  deps: GatewayDeps,
+): Promise<GatewayResult> {
+  return writeAudit(await decideAgent(rawToken, req, deps), deps);
+}
+
+/** Badge check only. The caller must pass the result through writeAudit before answering. */
+export async function decideAgent(
   rawToken: string | null,
   req: { method: string; path: string },
   deps: GatewayDeps,
@@ -88,15 +98,19 @@ export async function checkAgent(
     },
   };
 
+  return { ...decision, record };
+}
+
+/** Write the record. Every decision must be auditable: if we can't record it, fail closed. */
+export async function writeAudit(result: GatewayResult, deps: GatewayDeps): Promise<GatewayResult> {
   try {
-    await deps.audit.write(record);
+    await deps.audit.write(result.record);
   } catch (err) {
-    // Every decision must be auditable. If we can't record it, fail closed.
     console.error("audit write failed", err instanceof Error ? err.message : String(err));
     const failed: Decision = { decision: "deny", reason: "audit_unavailable", retryable: true };
-    return { ...failed, record: { ...record, ...failed } };
+    return { ...failed, record: { ...result.record, ...failed } };
   }
-  return { ...decision, record };
+  return result;
 }
 
 async function fetchOutcome(token: string, deps: GatewayDeps): Promise<CachedOutcome> {
