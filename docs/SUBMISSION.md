@@ -8,7 +8,7 @@ Concordium Trusted Agents Hackathon (Encode Club × Concordium), deadline 9 Dec 
 |---|---|
 | Description | Below |
 | Public code repository | https://github.com/0xBaqi/Ordra |
-| Demo video (≤ 3 min) | https://youtu.be/laRRmWItOoo |
+| Demo video (≤ 3 min) | https://youtu.be/KI6MqZLJ33Y |
 | CCDExplorer link | x402 payment through the live gateway (0.1 CCD, Agent A wallet → sponsor, sponsored): https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=ce6abe5b53ae9f86856d0b2fd8b659d22cbf5a6aafec39ac52933752bbf79586 · Agent A card pin, `CIS-8004.setAgentURI` on `12802,0`: https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=e9fa206558845fcf2d73fdc009d4ced9f0381dd9841116ca9532363ae5b70adc |
 | Short plan for going live | [GOING-LIVE.md](GOING-LIVE.md) |
 | Concordium component used | Agent Registry (CIS-8004) and the Verified by Concordium badge; x402 on Concordium with sponsored CCD transactions (`@x402/concordium`). All testnet. |
