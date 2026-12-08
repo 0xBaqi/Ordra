@@ -27,6 +27,7 @@ export interface Env {
   AUDIT_RETENTION_SECONDS?: string;
   // x402 (/paid). Unset FACILITATOR_URL or X402_PAY_TO = /paid answers payment_unconfigured.
   FACILITATOR_URL?: string;
+  FACILITATOR_TOKEN?: string; // secret (wrangler secret put), shared with the facilitator
   FACILITATOR_TIMEOUT_MS?: string; // per facilitator call; settle waits for finality (~10 s)
   X402_NETWORK?: string;
   X402_PAY_TO?: string;
@@ -40,10 +41,13 @@ const supportedCache = new TtlCache<FacilitatorOutcome<SupportedResponse>>();
 
 export function paidDepsFromEnv(env: Env, gateway: GatewayDeps): PaidDeps {
   const url = env.FACILITATOR_URL?.trim();
+  const token = env.FACILITATOR_TOKEN?.trim() ?? "";
+  const config = paymentConfigFrom(env);
   return {
     gateway,
-    config: paymentConfigFrom(env),
-    facilitator: url ? new HttpFacilitator(url.replace(/\/$/, ""), num(env.FACILITATOR_TIMEOUT_MS, 70_000)) : null,
+    // Fail closed: a facilitator URL without its token is a misconfiguration, not an open door.
+    config: url && token.length < 32 ? { ok: false, detail: "FACILITATOR_TOKEN is missing or shorter than 32 characters" } : config,
+    facilitator: url ? new HttpFacilitator(url.replace(/\/$/, ""), num(env.FACILITATOR_TIMEOUT_MS, 70_000), token) : null,
     supportedCache,
   };
 }

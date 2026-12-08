@@ -21,6 +21,7 @@ const PAY_TO = "3fnYqbEn3uBknLFzwpgNn88g5oSU46AVA3Vxfesttaz318eR1B"; // real tes
 const FEE_PAYER = "4WBJM9RyoYQiwtjB1YxdqJAF1SMVyUao7KjA6fMbQKAUKarpkk"; // real testnet account (token 1468 wallet)
 const OTHER = "3dt3UMPzRASZndjmKpSWgCP2HhmoxZrgs8FDPtZjNHZzj13hhB"; // real testnet account (token 15 wallet)
 const SYNTHETIC_TX = "SYNTHETIC-TX-not-on-chain";
+const TOKEN32 = "synthetic-test-token-0123456789abcdef";
 
 type WalletFixture = "valid_set" | "agent_a_set" | "no_agent_null";
 const walletFixture = (name: WalletFixture) =>
@@ -316,6 +317,15 @@ describe("/paid/status", () => {
   });
 });
 
+describe("paidDepsFromEnv", () => {
+  it("a facilitator URL without a token is payment_unconfigured (fail closed)", async () => {
+    const { paidDepsFromEnv } = await import("../src/index");
+    const { deps } = makeDeps({ fetch: registryFetch("valid", "valid_set").fetch });
+    const p = paidDepsFromEnv({ FACILITATOR_URL: "https://fac.test", X402_PAY_TO: PAY_TO } as any, deps);
+    expect(p.config).toMatchObject({ ok: false, detail: expect.stringContaining("FACILITATOR_TOKEN") });
+  });
+});
+
 describe("paymentConfigFrom", () => {
   it("rejects mainnet (rule 1: testnet only)", () => {
     expect(paymentConfigFrom({ X402_PAY_TO: PAY_TO, X402_NETWORK: "ccd:9dd9ca4d19e9393877d2c44b70f89acb" }).ok).toBe(false);
@@ -347,21 +357,31 @@ describe("HttpFacilitator adapter (SYNTHETIC HTTP replies)", () => {
   const req: PaymentRequirements = { scheme: "exact", network: TESTNET_CAIP2, asset: "CCD", amount: "100000", payTo: PAY_TO, maxTimeoutSeconds: 300, extra: { feePayer: FEE_PAYER } };
   const pl = { x402Version: 2, accepted: req, payload: { synthetic: true } } as PaymentPayload;
 
+  it("sends the bearer token on every call", async () => {
+    const seen: string[] = [];
+    vi.stubGlobal("fetch", async (_u: unknown, init?: RequestInit) => {
+      seen.push(new Headers(init?.headers).get("authorization") ?? "");
+      return new Response(JSON.stringify({ isValid: true, payer: WALLET_1449 }));
+    });
+    await new HttpFacilitator("https://fac.test", 1000, TOKEN32).verify(pl, req);
+    expect(seen).toEqual([`Bearer ${TOKEN32}`]);
+  });
+
   it("200 verify -> ok", async () => {
     vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ isValid: true, payer: WALLET_1449 })));
-    expect(await new HttpFacilitator("https://fac.test", 1000).verify(pl, req)).toEqual({ kind: "ok", data: { isValid: true, payer: WALLET_1449 } });
+    expect(await new HttpFacilitator("https://fac.test", 1000, TOKEN32).verify(pl, req)).toEqual({ kind: "ok", data: { isValid: true, payer: WALLET_1449 } });
   });
   it("400 with an isValid:false body -> ok (a real 'no'), not unavailable", async () => {
     vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ isValid: false, invalidReason: "sponsor_mismatch" }), { status: 400 }));
-    const r = await new HttpFacilitator("https://fac.test", 1000).verify(pl, req);
+    const r = await new HttpFacilitator("https://fac.test", 1000, TOKEN32).verify(pl, req);
     expect(r).toMatchObject({ kind: "ok", data: { isValid: false, invalidReason: "sponsor_mismatch" } });
   });
   it("network error -> unavailable", async () => {
     vi.stubGlobal("fetch", async () => { throw new TypeError("fetch failed"); });
-    expect((await new HttpFacilitator("https://fac.test", 1000).settle(pl, req)).kind).toBe("unavailable");
+    expect((await new HttpFacilitator("https://fac.test", 1000, TOKEN32).settle(pl, req)).kind).toBe("unavailable");
   });
   it("tunnel error page -> unavailable", async () => {
     vi.stubGlobal("fetch", async () => new Response("<html>530</html>", { status: 530 }));
-    expect((await new HttpFacilitator("https://fac.test", 1000).supported()).kind).toBe("unavailable");
+    expect((await new HttpFacilitator("https://fac.test", 1000, TOKEN32).supported()).kind).toBe("unavailable");
   });
 });

@@ -50,8 +50,14 @@ export interface Facilitator {
 export class HttpFacilitator implements Facilitator {
   private readonly client: HTTPFacilitatorClient;
 
-  constructor(url: string, timeoutMs: number) {
-    this.client = new HTTPFacilitatorClient({ url, timeoutMs });
+  /** token: shared secret; the facilitator refuses calls without it. */
+  constructor(url: string, timeoutMs: number, token: string) {
+    const auth = { authorization: `Bearer ${token}` };
+    this.client = new HTTPFacilitatorClient({
+      url,
+      timeoutMs,
+      createAuthHeaders: async () => ({ verify: auth, settle: auth, supported: auth }),
+    });
   }
 
   supported() {
