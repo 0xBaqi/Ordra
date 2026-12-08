@@ -12,7 +12,7 @@ import { AccountAddress } from "@concordium/web-sdk";
 import { ExactConcordiumScheme } from "@x402/concordium/exact/client";
 import { decodePaymentRequiredHeader, decodePaymentResponseHeader, encodePaymentSignatureHeader } from "@x402/core/http";
 import type { PaymentPayload } from "@x402/core/types";
-import { loadSigner } from "./ccd-signer";
+import { loadSigner } from "../facilitator/lib/ccd-signer.js";
 
 const ORDRA = (process.env.ORDRA_URL ?? "https://ordra.adewaleagboola444.workers.dev").replace(/\/$/, "");
 const AGENT = process.env.AGENT_TOKEN ?? "JyP9Yd9Jkhnn6E9k34XEF";

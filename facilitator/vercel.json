@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "",
+  "installCommand": "npm ci",
+  "functions": {
+    "api/verify.ts": { "maxDuration": 60 },
+    "api/settle.ts": { "maxDuration": 120 }
+  }
+}

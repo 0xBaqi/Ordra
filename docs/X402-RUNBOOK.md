@@ -74,17 +74,44 @@ Optional clip for the video: `npm run pay -- --force` with `PAYER_*` set to a th
 sponsor: the facilitator rejects sponsor-as-sender before Ordra's check). It should show
 `403 payer_not_agent_wallet`, and nothing settles.
 
-## 3. Only after a settled payment: going live
+## 3. Host the facilitator on Vercel (after the local payment settles)
 
-Decision for you first: the facilitator runs on the laptop, so `/paid` works only while the laptop and tunnel are up.
-The try page then says "Facilitator offline" instead of failing silently. A quick tunnel's URL also changes on every
-restart, so it would need re-setting each time.
+Same code, in `facilitator/` (Vercel functions under `/api`). Hobby plan, $0. Keys go into Vercel as env vars that you
+set yourself; they never pass through chat or the repo.
+
+1. vercel.com -> Add New -> Project -> import `0xBaqi/Ordra`.
+   - **Root Directory: `facilitator`**. Framework preset: Other. Leave build settings empty (`vercel.json` sets them).
+2. Before (or right after) the first deploy: Settings -> Git -> **Production Branch: `x402`**. `facilitator/` only
+   exists on that branch until the merge. Use the production URL: preview URLs sit behind Vercel's login wall.
+3. Settings -> Environment Variables (Production, mark each **Sensitive**):
+   - `SPONSOR_KEYS_JSON` = the full contents of `keys/sponsor.export`
+     (or `SPONSOR_ADDRESS` + `SPONSOR_PRIVATE_KEY`)
+   - `FACILITATOR_TOKEN` = the same token as in `.env`
+   - `ORDRA_PAY_TO` = sponsor address
+   Then Deployments -> Redeploy.
+4. Check it (replace the host):
 
 ```bash
-cloudflared tunnel --url http://localhost:4021     # prints https://<random>.trycloudflare.com
-curl https://<random>.trycloudflare.com/healthz
+curl https://<project>.vercel.app/api/healthz
+curl -H "Authorization: Bearer $FACILITATOR_TOKEN" "https://<project>.vercel.app/api/healthz?deep=1"
+```
+
+The second must say `"chain":"reachable"` with the sponsor's balance. **This is the unknown**: it proves Vercel can open
+gRPC to `grpc.testnet.concordium.com:20000`. If it says `unreachable`, stop and tell me; the fallback is Render's free
+tier plus a keep-alive ping (same code, still $0).
+
+5. Pay through it, still with the local Worker: in `.dev.vars` set `FACILITATOR_URL=https://<project>.vercel.app/api`,
+   restart `npm run dev`, run `npm run pay`. Expect `200 allow` again, with a new tx hash.
+
+## 4. Going live (after step 3 works)
+
+```bash
 npx wrangler secret put FACILITATOR_TOKEN          # same token
 ```
 
-Then set `FACILITATOR_URL` (tunnel URL) and `X402_PAY_TO` in `wrangler.toml` `[vars]`, PR `x402` into slice-1 and main,
-re-run `npm run pay` against the live URL, tick x402 + sponsored tx on Encode, update the docs and re-record the end of the video.
+Then set `FACILITATOR_URL=https://<project>.vercel.app/api` and `X402_PAY_TO=<sponsor address>` in `wrangler.toml`
+`[vars]`, PR `x402` into slice-1 and main, run `npm run pay` against the live URL, tick x402 + sponsored tx on Encode,
+update the docs and re-record the end of the video. After the merge, switch Vercel's Production Branch back to `main`.
+
+Laptop fallback if Vercel can't reach the chain and there's no time for Render: `cloudflared tunnel --url http://localhost:4021`
+and use that URL (it changes on every restart, and `/paid` is down whenever the laptop is).

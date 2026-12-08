@@ -177,8 +177,8 @@ are synthetic and labelled as such.
 | `payer_not_agent_wallet` | valid payment, wrong payer (checked before settle) | 403 |
 | `payment_failed` | settlement failed or its outcome is unknown | 402 |
 
-The facilitator is a separate Node service, `scripts/facilitator/` (Concordium's x402 facilitator needs gRPC, which
-Workers don't have). Ordra trusts its `payer` answer, so it must be one we run. It requires a bearer token from the Worker
+The facilitator is a separate Node service, `facilitator/` (Vercel functions; `scripts/facilitator/server.ts` runs the same
+code locally). Concordium's x402 facilitator needs gRPC, which Workers don't have. Ordra trusts its `payer` answer, so it must be one we run. It requires a bearer token from the Worker
 and only sponsors Ordra's own testnet CCD requirements. `scripts/pay.ts` is the agent side. Setup: `docs/X402-RUNBOOK.md`. Payer match is exact: an alias address of the wallet is denied.
 
 | Status | |

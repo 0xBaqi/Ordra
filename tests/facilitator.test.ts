@@ -1,8 +1,8 @@
-// Facilitator request handling (scripts/facilitator/handler.ts). The x402 core is a SYNTHETIC mock;
+// Facilitator request handling (facilitator/lib/handler.ts). The x402 core is a SYNTHETIC mock;
 // no gRPC, no keys. Addresses are real testnet accounts from recorded fixtures, used as well-formed values.
 import { describe, expect, it } from "vitest";
 import type { PaymentRequirements } from "@x402/core/types";
-import { handle, TESTNET_CAIP2, type Core, type HandlerConfig } from "../scripts/facilitator/handler";
+import { handle, TESTNET_CAIP2, type Core, type HandlerConfig } from "../facilitator/lib/handler.js";
 
 const PAY_TO = "3fnYqbEn3uBknLFzwpgNn88g5oSU46AVA3Vxfesttaz318eR1B";
 const SPONSOR = "4WBJM9RyoYQiwtjB1YxdqJAF1SMVyUao7KjA6fMbQKAUKarpkk";
@@ -63,5 +63,15 @@ describe("facilitator handler", () => {
   it("bad JSON is a 400", async () => {
     const { c } = core();
     expect((await handle(c, cfg, { method: "POST", path: "/verify", authorization: `Bearer ${TOKEN}`, body: "{" })).status).toBe(400);
+  });
+
+  it("deep health needs the token, then reports the chain", async () => {
+    const { c } = core();
+    c.chainCheck = async () => ({ sponsor_balance_microccd: "5000000" });
+    const h = (auth?: string) => handle(c, cfg, { method: "GET", path: "/healthz", authorization: auth, body: "", deep: true });
+    expect((await h()).status).toBe(401);
+    expect((await h(`Bearer ${TOKEN}`)).body).toMatchObject({ ok: true, chain: "reachable", sponsor_balance_microccd: "5000000" });
+    c.chainCheck = async () => { throw new Error("synthetic: No connection established"); };
+    expect(await h(`Bearer ${TOKEN}`)).toMatchObject({ status: 502, body: { chain: "unreachable" } });
   });
 });

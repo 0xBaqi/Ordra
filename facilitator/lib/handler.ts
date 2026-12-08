@@ -1,5 +1,6 @@
 // Ordra's x402 facilitator: request handling only (no gRPC here, so it's testable offline).
-// server.ts wires in the real Concordium scheme.
+// core.ts wires in the real Concordium scheme; api/*.ts (Vercel) and scripts/facilitator/server.ts
+// (laptop) are thin HTTP adapters around handle().
 //
 // This service holds the sponsor key and pays gas for every settled payment. It is reachable
 // over a public tunnel, so it is NOT a general-purpose facilitator:
@@ -15,6 +16,8 @@ export interface Core {
   getSupported(): Pick<SupportedResponse, "extensions" | "signers"> & { kinds: Array<{ x402Version: number; scheme: string; network: string; extra?: Record<string, unknown> }> };
   verify(p: PaymentPayload, r: PaymentRequirements): Promise<VerifyResponse>;
   settle(p: PaymentPayload, r: PaymentRequirements): Promise<SettleResponse>;
+  /** Reads the sponsor account from the chain. Proves this host can reach the gRPC node. */
+  chainCheck?(): Promise<{ sponsor_balance_microccd: string }>;
 }
 
 export interface HandlerConfig {
@@ -35,14 +38,27 @@ export const MAX_BODY_BYTES = 64 * 1024;
 export async function handle(
   core: Core,
   cfg: HandlerConfig,
-  req: { method: string; path: string; authorization: string | undefined; body: string },
+  req: { method: string; path: string; authorization: string | undefined; body: string; deep?: boolean },
 ): Promise<Reply> {
   const log = cfg.log ?? (() => {});
+  const isHealth = req.method === "GET" && req.path === "/healthz";
 
-  if (req.method === "GET" && req.path === "/healthz") {
+  if (isHealth && !req.deep) {
     return { status: 200, body: { ok: true, network: TESTNET_CAIP2, fee_payer: cfg.feePayer } };
   }
   if (!authorized(req.authorization, cfg.token)) return { status: 401, body: { error: "unauthorized" } };
+
+  // Deep health (token required, so it can't be used to spam the node): talk to the chain.
+  if (isHealth) {
+    if (!core.chainCheck) return { status: 501, body: { error: "no chain check" } };
+    try {
+      const c = await core.chainCheck();
+      return { status: 200, body: { ok: true, chain: "reachable", network: TESTNET_CAIP2, fee_payer: cfg.feePayer, ...c } };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      return { status: 502, body: { ok: false, chain: "unreachable", message: msg.slice(0, 300) } };
+    }
+  }
 
   if (req.method === "GET" && req.path === "/supported") return { status: 200, body: core.getSupported() };
 
