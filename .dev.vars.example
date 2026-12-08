@@ -9,6 +9,7 @@
 # REGISTRY_TIMEOUT_MS=10000
 # x402 (/paid). Non-secret: the Worker holds no keys; the facilitator does.
 # FACILITATOR_URL=https://<your facilitator>
+# FACILITATOR_TOKEN=<openssl rand -hex 32>   secret in prod: wrangler secret put FACILITATOR_TOKEN
 # FACILITATOR_TIMEOUT_MS=70000
 # X402_PAY_TO=<Concordium testnet account that receives payments>
 # X402_PRICE_MICROCCD=100000
