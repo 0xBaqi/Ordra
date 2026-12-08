@@ -21,6 +21,14 @@ registry's full check list) and **Verify audit chain** (re-walks the hash chain 
 You can also paste any testnet agent's token address, e.g. one you register yourself in the
 [testnet Agent Registry dApp](https://testnet-agent-registry.concordium.com/).
 
+## Paid route (`/paid`, x402)
+
+On the same page, **GET /paid (without payment)** with Agent A selected returns **HTTP 402** with the
+x402 requirements: 0.1 testnet CCD, and `payer_must_be` = Agent A's registry wallet `3fnY…eR1B`.
+A browser can't sign the payment; the agent does it with its key (`npm run pay`, see
+[X402-RUNBOOK.md](X402-RUNBOOK.md)). A settled production payment:
+[`ce6abe5b…f79586` on CCDScan](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=ce6abe5b53ae9f86856d0b2fd8b659d22cbf5a6aafec39ac52933752bbf79586).
+
 ## From a terminal
 
 ```sh
@@ -38,6 +46,10 @@ curl -i $BASE/protected
 # audit trail and integrity check
 curl -s "$BASE/audit?limit=5"
 curl -s $BASE/audit/verify
+
+# paid route: 402 with payment requirements (needs the agent's key to actually pay)
+curl -i -H 'X-Agent-Token: JyP9Yd9Jkhnn6E9k34XEF' $BASE/paid
+curl -s $BASE/paid/status
 ```
 
 ## Cross-check Ordra against the registry directly
