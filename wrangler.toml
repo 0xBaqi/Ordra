@@ -2,7 +2,7 @@ name = "ordra"
 main = "src/index.ts"
 compatibility_date = "2026-11-01"
 
-# Non-secret config. Ordra has no secrets in slice 1.
+# Non-secret config. The one secret, FACILITATOR_TOKEN, is set with `wrangler secret put` and never lives in this file.
 [vars]
 REGISTRY_URL = "https://agent-registry-mcp.concordium.com"
 NETWORK = "testnet"
@@ -11,6 +11,10 @@ CACHE_TTL_SECONDS = "60"
 FAILURE_CACHE_TTL_SECONDS = "5"   # capped at 5 in code
 REGISTRY_TIMEOUT_MS = "10000"
 AUDIT_RETENTION_SECONDS = "0"     # 0 = keep forever
+
+# x402 /paid route (testnet CCD). Both values are public. Price defaults to 0.1 CCD.
+FACILITATOR_URL = "https://ordra-facilitator.vercel.app/api"
+X402_PAY_TO = "3JjEJ5GdHeofGQ8wetfFs86zZ9svEtFVWSK11qCWoSnj4FKKfz"   # sponsor account: pays gas, receives payments
 
 # Audit log. KV namespace "ordra-audit". A namespace id is an identifier,
 # not a credential: it is useless without a Cloudflare API token for this account.

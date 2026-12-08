@@ -1,0 +1,25 @@
+{
+  "recorded_at": "2026-12-07T19:14:12.000Z",
+  "source": "https://agent-registry-mcp.concordium.com/mcp",
+  "request": {
+    "name": "get_agent_wallet",
+    "arguments": {
+      "token_id": "1531",
+      "network": "testnet"
+    }
+  },
+  "http_status": 200,
+  "response": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{\n  \"agent_wallet\": \"3fnYqbEn3uBknLFzwpgNn88g5oSU46AVA3Vxfesttaz318eR1B\"\n}"
+        }
+      ],
+      "isError": false
+    }
+  }
+}

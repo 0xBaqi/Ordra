@@ -1,0 +1,15 @@
+{
+  "name": "ordra-facilitator",
+  "private": true,
+  "type": "module",
+  "description": "Ordra's x402 facilitator for Concordium testnet (Vercel functions). See ../docs/X402-RUNBOOK.md",
+  "engines": { "node": "22.x" },
+  "dependencies": {
+    "@concordium/web-sdk": "12.1.0",
+    "@x402/concordium": "2.33.0",
+    "@x402/core": "2.33.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.1"
+  }
+}

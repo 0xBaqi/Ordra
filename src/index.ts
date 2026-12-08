@@ -2,12 +2,18 @@
 //   GET /protected  demo resource, gated on X-Agent-Token
 //   GET /audit      recent decisions, newest first (?limit=1..100)
 //   GET /audit/verify  walk the hash chain; 200 {ok:true,head_hash} or 409 with the first break
+//   GET /paid       x402: badge + payment from the agent's own registry wallet (see paid.ts)
+//   GET /paid/status   is the facilitator reachable? (for the try page; not audited)
 import { ChainAuditStore, KvAuditStore, MemoryAuditStore, type AuditStore, type ChainRpc, type KvLike } from "./audit";
 export { AuditChain } from "./audit-chain-do";
 import { TtlCache } from "./cache";
 import { checkAgent, type CachedOutcome, type GatewayDeps } from "./gateway";
 import { POLICY_VERSION } from "./policy";
+import { json, num, statusFor } from "./http";
+import { handlePaid, paidStatus, type PaidDeps } from "./paid";
+import { HttpFacilitator, paymentConfigFrom, type FacilitatorOutcome } from "./payment";
 import { McpRegistryClient } from "./registry";
+import type { SupportedResponse } from "@x402/core/types";
 
 export interface Env {
   AUDIT_CHAIN?: DurableObjectNamespace; // hash-chained audit log (preferred)
@@ -19,11 +25,32 @@ export interface Env {
   FAILURE_CACHE_TTL_SECONDS?: string;
   REGISTRY_TIMEOUT_MS?: string;
   AUDIT_RETENTION_SECONDS?: string;
+  // x402 (/paid). Unset FACILITATOR_URL or X402_PAY_TO = /paid answers payment_unconfigured.
+  FACILITATOR_URL?: string;
+  FACILITATOR_TOKEN?: string; // secret (wrangler secret put), shared with the facilitator
+  FACILITATOR_TIMEOUT_MS?: string; // per facilitator call; settle waits for finality (~10 s)
+  X402_NETWORK?: string;
+  X402_PAY_TO?: string;
+  X402_PRICE_MICROCCD?: string;
 }
 
 // Module scope = per isolate. Survives between requests on the same isolate.
 const cache = new TtlCache<CachedOutcome>();
 const memoryAudit = new MemoryAuditStore();
+const supportedCache = new TtlCache<FacilitatorOutcome<SupportedResponse>>();
+
+export function paidDepsFromEnv(env: Env, gateway: GatewayDeps): PaidDeps {
+  const url = env.FACILITATOR_URL?.trim();
+  const token = env.FACILITATOR_TOKEN?.trim() ?? "";
+  const config = paymentConfigFrom(env);
+  return {
+    gateway,
+    // Fail closed: a facilitator URL without its token is a misconfiguration, not an open door.
+    config: url && token.length < 32 ? { ok: false, detail: "FACILITATOR_TOKEN is missing or shorter than 32 characters" } : config,
+    facilitator: url ? new HttpFacilitator(url.replace(/\/$/, ""), num(env.FACILITATOR_TIMEOUT_MS, 70_000), token) : null,
+    supportedCache,
+  };
+}
 
 export function depsFromEnv(env: Env): GatewayDeps {
   const failureTtl = Math.min(num(env.FAILURE_CACHE_TTL_SECONDS, 5), 5); // never cache failures > 5s
@@ -48,9 +75,12 @@ export function depsFromEnv(env: Env): GatewayDeps {
   };
 }
 
-export async function handle(request: Request, deps: GatewayDeps): Promise<Response> {
+export async function handle(request: Request, deps: GatewayDeps, paid?: PaidDeps): Promise<Response> {
   const url = new URL(request.url);
   if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405, { allow: "GET" });
+
+  if (url.pathname === "/paid" && paid) return handlePaid(request, paid);
+  if (url.pathname === "/paid/status" && paid) return paidStatus(paid);
 
   if (url.pathname === "/protected") {
     const result = await checkAgent(request.headers.get("x-agent-token"), { method: request.method, path: url.pathname }, deps);
@@ -96,36 +126,9 @@ export async function handle(request: Request, deps: GatewayDeps): Promise<Respo
   return json({ error: "no_route" }, 404);
 }
 
-// 401: bad request credential. 503: transient, try again. 403: policy says no.
-function statusFor(reason: string | null, retryable: boolean): number {
-  switch (reason) {
-    case "invalid_token":
-      return 401;
-    case "registry_unavailable":
-    case "registry_malformed":
-    case "audit_unavailable":
-      return 503;
-    case "card_unreachable":
-      return retryable ? 503 : 403; // host down: retry; card URL 404: permanent
-    default:
-      return 403;
-  }
-}
-
-function json(body: unknown, status: number, headers: Record<string, string> = {}): Response {
-  return new Response(JSON.stringify(body, null, 2), {
-    status,
-    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers },
-  });
-}
-
-function num(v: string | undefined, fallback: number): number {
-  const n = Number(v);
-  return v !== undefined && v !== "" && Number.isFinite(n) && n >= 0 ? n : fallback;
-}
-
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    return handle(request, depsFromEnv(env));
+    const deps = depsFromEnv(env);
+    return handle(request, deps, paidDepsFromEnv(env, deps));
   },
 };
