@@ -2,7 +2,7 @@
 import type { RegistryOutcome } from "./registry";
 
 // Bump when the rules below change. Stored in every audit record.
-export const POLICY_VERSION = "2026-11-24.1";
+export const POLICY_VERSION = "2026-12-07.1"; // .1: upstream chain-RPC failure is registry_unavailable, not not_found
 
 export type ReasonCode =
   | "invalid_token" // header missing or not a base58 token address
@@ -69,6 +69,12 @@ export function evaluate(outcome: RegistryOutcome, trust: TrustConfig): Decision
     const v = c[key];
     if (v === true) continue;
     if (v === false) {
+      if (reason === "not_found" && !isGenuineNotFound(d.issues)) {
+        // The registry couldn't reach its own chain node (seen 2026-12-07: upstream 429).
+        // That is an outage, not an answer. Still deny, but retryable and short-cached.
+        const msg = d.issues.find((i) => i.field === "on_chain")?.message ?? "on-chain lookup failed";
+        return deny("registry_unavailable", true, `registry upstream: ${msg.slice(0, 200)}`);
+      }
       if (reason === "card_unreachable") {
         // No HTTP status = host down / timeout: worth retrying. 4xx = card gone.
         const s = d.http_status;
@@ -86,4 +92,11 @@ export function evaluate(outcome: RegistryOutcome, trust: TrustConfig): Decision
     return deny("badge_invalid", false, first?.message);
   }
   return { decision: "allow", reason: null, retryable: false };
+}
+
+// A real miss says exactly this (tests/fixtures/check_badge/not_found.json). Anything else
+// with on_chain_agent_found:false (e.g. "on-chain lookup failed: chain RPC failed ...") is an
+// outage. If the registry ever rewords the miss, we deny as registry_unavailable: still closed.
+function isGenuineNotFound(issues: { field?: string; message: string }[]): boolean {
+  return issues.some((i) => i.field === "on_chain" && i.message.startsWith("no CIS-8004 record found"));
 }

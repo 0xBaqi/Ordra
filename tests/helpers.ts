@@ -8,7 +8,7 @@ import { McpRegistryClient, type RegistryClient } from "../src/registry";
 export type FixtureName =
   | "valid" | "not_found" | "revoked" | "no_agent_uri" | "card_host_down" | "card_http_404"
   | "hash_mismatch" | "badge_missing" | "badge_missing_and_hash" | "badge_token_mismatch"
-  | "mainnet_badge" | "unconfigured_contract";
+  | "mainnet_badge" | "unconfigured_contract" | "upstream_rpc_failed" | "agent_a_valid";
 
 interface Fixture {
   request: { arguments: { id: string } };
