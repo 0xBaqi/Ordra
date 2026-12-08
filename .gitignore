@@ -4,3 +4,8 @@ dist/
 .dev.vars
 .env*
 !.dev.vars.example
+
+# Concordium key exports (x402 laptop setup). Never commit.
+keys/
+*.export
+*-keys.json

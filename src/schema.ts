@@ -47,6 +47,12 @@ export const CheckBadgeResult = z.looseObject({
 });
 export type CheckBadgeResult = z.infer<typeof CheckBadgeResult>;
 
+// get_agent_wallet text. Recorded in tests/fixtures/get_agent_wallet/.
+// `agent_wallet` must be present: null means unset, a missing key means we don't understand the reply.
+export const AgentWalletResult = z.looseObject({
+  agent_wallet: z.string().min(1).nullable(),
+});
+
 // JSON-RPC 2.0 envelopes for tools/call.
 export const ToolCallSuccess = z.looseObject({
   jsonrpc: z.literal("2.0"),

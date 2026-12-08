@@ -18,6 +18,8 @@
   pre{background:#111;color:#cfe;padding:.7rem;border-radius:8px;white-space:pre-wrap;word-break:break-all;max-height:55vh;overflow:auto;font-size:.8rem}
   table{border-collapse:collapse;font-size:.85rem;width:100%} td{border-top:1px solid #ddd;padding:.3rem .3rem;vertical-align:top}
   code{font-size:.85em}
+  #facstat{margin:.4rem 0;padding:.5rem .7rem;border-radius:8px;font-size:.9rem;background:#eee;color:#333}
+  #facstat.online{background:#dff5e6;color:#0a5c2c} #facstat.offline{background:#fff3cd;color:#664d03}
 </style>
 </head>
 <body>
@@ -38,6 +40,13 @@ fail-closed policy, answers allow or deny, and writes an audit record. This page
 <button class="go" id="call">GET /protected</button>
 <button id="audit">Show audit log</button>
 <button id="verify">Verify audit chain</button>
+
+<h2>3. Paid route (x402, testnet CCD)</h2>
+<p class="note"><code>GET /paid</code> runs the same badge check, then asks for an x402 payment. The payment must come
+from the agent's own wallet as recorded in the registry (<code>get_agent_wallet</code>), so knowing a public badge
+is not enough to impersonate the agent. A browser can't sign that payment; the agent does it with its key.</p>
+<div id="facstat">Checking the payment facilitator…</div>
+<button id="paid">GET /paid (without payment)</button>
 <div id="verdict"></div>
 <pre id="out">Response appears here.</pre>
 
@@ -51,6 +60,10 @@ fail-closed policy, answers allow or deny, and writes an audit record. This page
 <tr><td>badge_missing / badge_invalid</td><td>Card has no "Verified by Concordium" badge, or the badge doesn't match the chain.</td></tr>
 <tr><td>invalid_token</td><td>Header missing or not a token address.</td></tr>
 <tr><td>registry_unavailable</td><td>Registry didn't answer in time. Ordra fails closed: deny, retryable.</td></tr>
+<tr><td>payment_required (402)</td><td>/paid only. Badge is fine; now pay. The reply says how much and which wallet must pay.</td></tr>
+<tr><td>payer_not_agent_wallet</td><td>/paid only. A valid payment, but not from the agent's registry wallet. Denied before the payment is settled, so no money moves.</td></tr>
+<tr><td>wallet_unset</td><td>/paid only. The agent has no payment wallet in the registry, so no payer can match.</td></tr>
+<tr><td>facilitator_unavailable</td><td>/paid only. The payment facilitator is offline. Deny, retryable. /protected is unaffected.</td></tr>
 </table>
 <p class="note">Source: <a href="https://github.com/0xBaqi/Ordra">github.com/0xBaqi/Ordra</a></p>
 
@@ -62,17 +75,39 @@ document.querySelectorAll("button[data-t]").forEach((b) => b.addEventListener("c
 $("call").addEventListener("click", call);
 $("audit").addEventListener("click", () => show("/audit?limit=10"));
 $("verify").addEventListener("click", () => show("/audit/verify"));
+$("paid").addEventListener("click", () => call("/paid"));
+facilitatorStatus();
+
+async function facilitatorStatus() {
+  const el = $("facstat");
+  try {
+    const r = await fetch("/paid/status", { cache: "no-store" });
+    const b = await r.json();
+    if (b.facilitator === "online") {
+      el.className = "online";
+      el.textContent = `Facilitator online. Price ${Number(b.price.amount) / 1e6} CCD on testnet, gas sponsored by ${b.fee_payer.slice(0, 6)}…`;
+    } else if (b.facilitator === "offline") {
+      el.className = "offline";
+      el.textContent = "Facilitator offline: paid calls are denied with facilitator_unavailable right now. The badge check above still works.";
+    } else {
+      el.className = "";
+      el.textContent = "Paid route not configured on this deployment.";
+    }
+  } catch (e) { el.className = "offline"; el.textContent = "Could not reach /paid/status."; }
+}
 
 function setVerdict(cls, text) { verdict.className = cls; verdict.textContent = text; }
 
-async function call() {
+async function call(path) {
+  if (typeof path !== "string") path = "/protected";
   setVerdict("", ""); out.textContent = "Checking the registry…";
   const t0 = performance.now();
   try {
-    const r = await fetch("/protected", { headers: { "X-Agent-Token": tok.value.trim() }, cache: "no-store" });
+    const r = await fetch(path, { headers: { "X-Agent-Token": tok.value.trim() }, cache: "no-store" });
     const body = await r.json();
     const ms = Math.round(performance.now() - t0);
     if (body.decision === "allow") setVerdict("allow", `ALLOW (HTTP ${r.status}, ${ms} ms)`);
+    else if (body.reason === "payment_required") setVerdict("err", `PAY FIRST: ${Number(body.accepts[0].amount) / 1e6} CCD from ${body.payer_must_be.slice(0, 8)}… (HTTP 402, ${ms} ms)`);
     else setVerdict("deny", `DENY: ${body.reason} (HTTP ${r.status}, ${ms} ms)`);
     out.textContent = JSON.stringify(body, null, 2);
   } catch (e) { setVerdict("err", "Request failed"); out.textContent = String(e); }

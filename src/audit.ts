@@ -22,8 +22,18 @@ export interface AuditRecord {
     outcome_detail?: string;
     data: CheckBadgeResult | null; // the full parsed check_badge result, incl. every issue
   };
+  /** /paid only: what happened with the x402 payment. Absent for /protected. */
+  payment?: PaymentAudit;
   /** Added when read back from the hash chain; never part of the hashed text. */
   chain?: { seq: number; prev_hash: string; hash: string };
+}
+
+export interface PaymentAudit {
+  agent_wallet: string | null; // from get_agent_wallet; null = unset
+  requirements: { network: string; asset: string; amount: string; pay_to: string; fee_payer: string } | null;
+  verify: { is_valid: boolean; invalid_reason?: string; payer?: string } | null;
+  settle: { success: boolean; transaction: string; network?: string; error_reason?: string } | null;
+  stage_detail?: string; // e.g. why the facilitator was considered unavailable
 }
 
 export interface AuditStore {

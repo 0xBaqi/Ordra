@@ -2,7 +2,9 @@
 import type { RegistryOutcome } from "./registry";
 
 // Bump when the rules below change. Stored in every audit record.
-export const POLICY_VERSION = "2026-12-07.1"; // .1: upstream chain-RPC failure is registry_unavailable, not not_found
+// .1: upstream chain-RPC failure is registry_unavailable, not not_found
+// .2: adds the /paid (x402) reason codes
+export const POLICY_VERSION = "2026-12-07.2";
 
 export type ReasonCode =
   | "invalid_token" // header missing or not a base58 token address
@@ -16,7 +18,15 @@ export type ReasonCode =
   | "badge_invalid" // badge present but fails other checks (e.g. names another token)
   | "registry_unavailable"
   | "registry_malformed"
-  | "audit_unavailable"; // decision could not be written to the audit log
+  | "audit_unavailable" // decision could not be written to the audit log
+  // /paid only. Checked after the badge allows, in this order:
+  | "wallet_unset" // registry has no payment wallet for this agent, so no payer can match
+  | "payment_unconfigured" // this deployment has no valid x402 config
+  | "facilitator_unavailable" // facilitator unreachable or doesn't support our network
+  | "payment_required" // no PAYMENT-SIGNATURE header: answer 402 with requirements
+  | "payment_invalid" // header unreadable, or the facilitator's verify() said no
+  | "payer_not_agent_wallet" // verified payer is not the agent's registry wallet (checked before settle)
+  | "payment_failed"; // settle() failed: nothing granted
 
 export interface Decision {
   decision: "allow" | "deny";

@@ -20,7 +20,11 @@ Built for the Concordium Trusted Agents Hackathon (deadline 2026-12-09 23:59 UTC
 6. Tests must not need live network. The registry client sits behind an
    interface; tests use a mock.
 7. Don't deploy. Don't add unrequested features: no dashboard, multi-chain,
-   x402, or spending policy until slice 1 works and the owner asks.
+   or spending policy. x402 is approved (owner, 2026-12-07) as ONE route, `/paid`,
+   on branch `x402`: badge check -> x402 payment -> payer must equal the agent's
+   registry wallet -> allow. Merge/deploy only after a real testnet payment has
+   settled and tests pass. Go/no-go: noon 2026-12-09 Lagos; no settled payment by
+   then means stop and keep the current submission.
 8. Keep the README honest: what works, what is mocked, what is untested.
 9. Small commits on a feature branch; PR description must separate
    "verified by running" from "assumed".
@@ -42,7 +46,24 @@ Built for the Concordium Trusted Agents Hackathon (deadline 2026-12-09 23:59 UTC
   Always check `response.network` and `expected.contracts.cis8004` against config.
 - The badge's `verification` block is pointers, not an identity attestation. No registry
   tool returns owner identity attributes.
-- x402 settlement on Concordium testnet: unverified. Don't build it yet.
+- `get_agent_wallet({token_id, network})`: text = `{"agent_wallet": "<account>" | null}`.
+  Null when unset (and for a token with no agent). Recorded in tests/fixtures/get_agent_wallet/.
+  Token 1531 (Agent A) wallet = its owner account 3fnY…eR1B (2026-12-07).
+
+## x402 facts (@x402/concordium + @x402/core 2.33.0, read from package source 2026-12-07)
+
+- Scheme `exact`, V1 sponsored txs. Client sender-signs; facilitator checks, adds the
+  sponsor signature, submits, waits for finality. Client and facilitator need gRPC (Node).
+- The server side (`@x402/concordium/exact/server` + `@x402/core/http`) has no gRPC and
+  bundles and runs in workerd (checked with wrangler dev 2026-12-07).
+- Facilitator `verify()` returns `payer = tx.header.sender` after checking the sender
+  signature against the account's on-chain keys. Ordra trusts that answer only because it
+  runs its own facilitator.
+- Check payer == agent wallet BETWEEN verify and settle. After settle the money has moved.
+- Testnet CAIP-2: `ccd:4221332d34e1694168c2a0c0b3fd0f27`. Price must be explicit
+  `{amount, asset: "CCD"}` (microCCD); money strings default to USDR.
+- Facilitator rejects sponsor == sender; payTo may be any other account.
+- Settlement on testnet: verified by running 2026-12-08 (two settled 0.1 CCD payments, see README). Gas for a sponsored transfer was about 6.7 CCD; a paid call takes about 30 s.
 
 ## Policy (owner-approved 2026-11-24)
 
