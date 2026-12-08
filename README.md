@@ -8,7 +8,7 @@ is written to a hash-chained audit log.
 **Try it yourself:** [docs/TRY-IT.md](docs/TRY-IT.md) · **Plan for going live:** [docs/GOING-LIVE.md](docs/GOING-LIVE.md) ·
 **Submission summary:** [docs/SUBMISSION.md](docs/SUBMISSION.md)
 
-Status: one protected demo endpoint, header-based identity, no payments. Built for the Concordium Trusted Agents
+Status: one protected demo endpoint and one paid endpoint (`/paid`, x402, testnet CCD; settled on production, see below). Built for the Concordium Trusted Agents
 Hackathon (Encode Club, Dec 2026).
 
 ## How it works
@@ -184,9 +184,13 @@ and only sponsors Ordra's own testnet CCD requirements. `scripts/pay.ts` is the 
 | Status | |
 |---|---|
 | Verified by running | Offline tests with a mocked facilitator (`tests/paid.test.ts`). In `wrangler dev` against the live testnet registry with a mock facilitator: Agent A gets a 402 naming its real wallet; a payment the mock attributes to another account is denied and settle is never called. |
-| Verified by running (real chain) | Two settled testnet payments of 0.1 CCD from Agent A's registry wallet `3fnY…eR1B` to the sponsor account `3JjE…oSnj4FKKfz`, both returning `200 allow` with the tx hash and one audit record: `15b1de7f26ba394cd34fb714728bb3ba140ae1bb50231dde61c4168a56ace82d` (local facilitator; seen as a successful simple transfer on [CCDScan](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=15b1de7f26ba394cd34fb714728bb3ba140ae1bb50231dde61c4168a56ace82d)) and `925a9a787f48583ff1e0ff240e1a928d55d5d6a1a2be96d62dc7981a8a99b77d` (facilitator hosted on Vercel). Both ran against a local Worker. |
-| Measured | A paid call took about 31 to 33 seconds end to end, because settlement waits for finality. The sponsor paid about 6.7 CCD in gas for the first transfer (CCDScan). Testnet CCD only. |
+| Verified by running (production) | 2026-12-08: `npm run pay` against the live Worker (`ordra.adewaleagboola444.workers.dev`, facilitator on Vercel) settled 0.1 CCD from Agent A's registry wallet `3fnY…eR1B` to the sponsor account `3JjE…FKKfz`: tx [`ce6abe5b…f79586`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=ce6abe5b53ae9f86856d0b2fd8b659d22cbf5a6aafec39ac52933752bbf79586) (CCDScan: SUCCESS, simple transfer, sponsored). The response was `200 allow`; the decision and the payment are in the live `/audit` log (audit id `1927c602-…`) and `/audit/verify` stays `ok: true`. |
+| Verified by running (local) | Two earlier settled payments through a local Worker: `15b1de7f…ace82d` (local facilitator) and `925a9a78…99b77d` (Vercel facilitator). |
+| Measured | Production paid call: 8.8 s end to end (settlement waits for finality). From the builder's laptop on a slow link a call took 31 to 33 s. Gas for a sponsored transfer: about 6.7 CCD, paid by the sponsor account. Testnet CCD only. |
 | Not verified | The `payer_not_agent_wallet` path against the real chain (only the mocked facilitator has exercised it). Replay or double-spend behaviour. Behaviour under load. |
+
+**Outside use (reported, not verified by us):** the builder of Kuasa Cover told us they tested Ordra with their own agent
+(testnet token 1262). We did not observe or reproduce that run.
 
 ## Pin page (`/pin/`): signing `setAgentURI` from a phone
 
