@@ -54,7 +54,9 @@ export async function checkAgent(
       cached = await fetchOutcome(token, deps);
       attempts = 1;
       decision = evaluate(cached.outcome, deps.trust);
-      if (decision.reason === "card_unreachable" && decision.retryable) {
+      // Retry once when the registry answered but something behind it didn't: the card host,
+      // or the registry's own chain node. Not for our own timeouts (that would double latency).
+      if (decision.retryable && (decision.reason === "card_unreachable" || (decision.reason === "registry_unavailable" && cached.outcome.kind === "ok"))) {
         cached = await fetchOutcome(token, deps);
         attempts = 2;
         decision = evaluate(cached.outcome, deps.trust);

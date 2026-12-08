@@ -185,3 +185,13 @@ Reported by the registry team in reply to our questions. **Not independently ver
 | Owner identity | Every Concordium account descends from an identity-verified account (IDP), and a company identity is a known legal entity, so "registered by an identity-verified account" is checkable. Name/org is attested only if put in an external reference. | **[unverified]** We have not found a registry tool that returns this, and `check_badge` does not. Ordra makes no identity claim beyond "accountable Concordium account". |
 
 Still unanswered: whether x402 settlement works on testnet.
+
+## Upstream chain-RPC failures look like "not found" (seen 2026-12-07)
+
+For about an hour on 2026-12-07 (~20:15 Lagos), roughly half of `check_badge` calls for token 1531
+(Agent A, Active) returned `checks: {on_chain_agent_found: false}` with the issue
+`on-chain lookup failed: chain RPC failed: invoke agentOf: ... 429 Too Many Requests`. The registry's
+own node was being rate-limited; the agent was fine. A real miss instead says
+`no CIS-8004 record found for this token`. Policy 2026-12-07.1 treats any other `on_chain` error as
+`registry_unavailable` (retry once, 5 s cache). Recorded: `tests/fixtures/check_badge/upstream_rpc_failed.json`.
+
