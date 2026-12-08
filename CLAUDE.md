@@ -63,7 +63,7 @@ Built for the Concordium Trusted Agents Hackathon (deadline 2026-12-09 23:59 UTC
 - Testnet CAIP-2: `ccd:4221332d34e1694168c2a0c0b3fd0f27`. Price must be explicit
   `{amount, asset: "CCD"}` (microCCD); money strings default to USDR.
 - Facilitator rejects sponsor == sender; payTo may be any other account.
-- Settlement on testnet: NOT yet verified by running. Until it is, README says so.
+- Settlement on testnet: verified by running 2026-12-08 (two settled 0.1 CCD payments, see README). Gas for a sponsored transfer was about 6.7 CCD; a paid call takes about 30 s.
 
 ## Policy (owner-approved 2026-11-24)
 
