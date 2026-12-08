@@ -38,11 +38,17 @@ Revoking an agent on-chain cuts its access everywhere Ordra runs, within the cac
 - **Owner attributes.** A badge proves registration and ownership, not who the owner is.
   Add a Concordium ID zero-knowledge proof (e.g. "owner is a verified business in the EU")
   as an optional policy condition.
-- **Paid access (x402).** Gate per-call payments on the same badge check, so only accountable
-  agents can buy access. Deferred until x402 settlement on Concordium testnet is confirmed.
-- **Request signing.** Today the token address in the header is public; anyone can present it.
-  Production needs the agent to sign each request with its registered key (CIS-8 binding),
-  and Ordra to verify that signature. This is the most important gap before real money.
+- **Request signing on `/protected`.** On `/protected` the token address in the header is public;
+  anyone can present it. `/paid` (built, below) closes that for paid calls, because the payment must
+  come from the agent's registry wallet. Free calls still need the agent to sign each request with
+  its registered key (CIS-8 binding), and Ordra to verify that signature.
+
+## Built since the first submission
+
+- **Paid access (x402), `/paid`.** Badge check, then an x402 payment in testnet CCD whose payer must
+  equal the agent's registry wallet, checked before settlement. Settled on production on 2026-12-08
+  (see README). For mainnet: a sponsor account funded for gas (about 6.7 CCD per sponsored transfer on
+  testnet), the facilitator token rotated, and a decision on whether the provider or the agent pays gas.
 
 ## Known limits
 
